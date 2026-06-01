@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>선생님 대시보드 — 상식 퀴즈</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0f0f0f;
+      --surface:      #1a1a1a;
+      --surface-2:    #222222;
+      --border:       #2e2e2e;
+      --border-hover: #444444;
+      --text:         #f0f0f0;
+      --text-muted:   #888888;
+      --text-faint:   #555555;
+      --primary:      #7c3aed;
+      --primary-dark: #6d28d9;
+      --primary-glow: rgba(124, 58, 237, 0.22);
+      --correct:      #22c55e;
+      --correct-bg:   rgba(34, 197, 94, 0.10);
+      --wrong:        #ef4444;
+      --wrong-bg:     rgba(239, 68, 68, 0.10);
+      --warning:      #f59e0b;
+      --warning-bg:   rgba(245, 158, 11, 0.10);
+      --info:         #3b82f6;
+      --info-bg:      rgba(59, 130, 246, 0.10);
+      --shadow-sm:    0 2px 12px rgba(0,0,0,0.4);
+      --radius-lg:    20px;
+      --radius:       12px;
+      --radius-sm:    8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 64px;
+    }
+
+    /* ── 헤더 ── */
+    .t-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .t-header-left { display: flex; align-items: center; gap: 16px; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.80rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      transition: color .15s, border-color .15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--border-hover); }
+    .t-title { font-size: 1.05rem; font-weight: 800; }
+    .t-clock { font-size: 0.72rem; color: var(--text-faint); margin-top: 2px; }
+    .t-header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.80rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      white-space: nowrap;
+    }
+    .btn-export:hover  { opacity: .85; transform: translateY(-1px); }
+    .btn-export:active { transform: translateY(0); }
+    .btn-csv   { background: var(--correct); color: #fff; border: none; }
+    .btn-print { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* ── 본문 ── */
+    .t-main { max-width: 1120px; margin: 0 auto; padding: 28px 28px; }
+
+    /* ── 요약 카드 ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .s-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .s-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 10px;
+    }
+    .s-value {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .s-card.accent .s-value { color: var(--primary); }
+    .s-sub { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* ── 통계 패널 3열 ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .st-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .st-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 14px;
+    }
+
+    /* 카테고리 난이도 */
+    .cat-list { display: flex; flex-direction: column; gap: 8px; }
+    .cat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+    }
+    .cat-icon  { font-size: 1.15rem; flex-shrink: 0; }
+    .cat-name  { font-size: 0.85rem; font-weight: 600; flex: 1; }
+    .cat-avg   { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+    .diff-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+    .diff-hard { background: var(--wrong-bg);    color: var(--wrong);   }
+    .diff-mid  { background: var(--warning-bg);  color: var(--warning); }
+    .diff-easy { background: var(--correct-bg);  color: var(--correct); }
+    .st-empty  { font-size: 0.82rem; color: var(--text-faint); text-align: center; padding: 20px 0; }
+
+    /* 히스토그램 */
+    .histogram {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 100px;
+    }
+    .h-col  { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .h-track {
+      width: 100%;
+      background: var(--surface-2);
+      border-radius: 4px 4px 0 0;
+      height: 72px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .h-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      min-height: 3px;
+      transition: height .5s cubic-bezier(.4,0,.2,1);
+    }
+    .h-bar.h0 { background: var(--wrong);   }
+    .h-bar.h1 { background: var(--warning); }
+    .h-bar.h2 { background: var(--info);    }
+    .h-bar.h3 { background: var(--correct); }
+    .h-lbl { font-size: 0.60rem; color: var(--text-faint); white-space: nowrap; }
+    .h-cnt { font-size: 0.70rem; font-weight: 700; color: var(--text-muted); }
+
+    /* 성장 추이 */
+    .growth-list { display: flex; flex-direction: column; gap: 6px; }
+    .g-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+    }
+    .g-nick  { font-size: 0.80rem; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-cat   { font-size: 0.68rem; color: var(--text-faint); white-space: nowrap; }
+    .g-arrow { font-size: 0.68rem; color: var(--text-faint); white-space: nowrap; }
+    .g-delta {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .g-up   { background: var(--correct-bg); color: var(--correct); }
+    .g-dn   { background: var(--wrong-bg);   color: var(--wrong);   }
+    .g-same { background: var(--surface-2);  color: var(--text-faint); }
+
+    /* ── 필터 바 ── */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .f-label { font-size: 0.75rem; font-weight: 700; color: var(--text-faint); white-space: nowrap; }
+    .f-select, .f-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-family: inherit;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .f-select:focus, .f-input:focus { border-color: var(--primary); }
+    .f-select { cursor: pointer; }
+    .f-input  { flex: 1; min-width: 140px; }
+    .f-input::placeholder { color: var(--text-faint); }
+    .f-count {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+
+    /* ── 테이블 ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .data-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: color .15s;
+    }
+    .data-table th:hover { color: var(--text); }
+    .data-table th.active { color: var(--primary); }
+    .sort-ic { margin-left: 3px; opacity: .5; }
+    .data-table th.active .sort-ic { opacity: 1; }
+    .data-table td {
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .tr-90  { background: rgba(34,  197,  94, .07); }
+    .tr-70  { background: rgba(59,  130, 246, .07); }
+    .tr-50  { background: rgba(245, 158,  11, .07); }
+    .tr-bad { background: rgba(239,  68,  68, .07); }
+    .pct-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 10px;
+    }
+    .pc-90  { background: rgba(34,  197,  94, .18); color: var(--correct);  }
+    .pc-70  { background: rgba(59,  130, 246, .18); color: var(--info);     }
+    .pc-50  { background: rgba(245, 158,  11, .18); color: var(--warning);  }
+    .pc-bad { background: rgba(239,  68,  68, .18); color: var(--wrong);    }
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      background: var(--primary-glow);
+      color: var(--primary);
+      border: 1px solid rgba(124,58,237,.2);
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+    .date-cell { font-size: 0.75rem; color: var(--text-faint); }
+    .rank-cell { font-size: 0.80rem; font-weight: 700; color: var(--text-faint); }
+    .nick-cell { font-weight: 600; }
+    .empty-row td {
+      text-align: center;
+      padding: 44px;
+      color: var(--text-faint);
+      font-size: 0.88rem;
+    }
+
+    /* ── 인쇄 ── */
+    .print-header { display: none; }
+
+    @media print {
+      .t-header, .filter-bar, .btn-export, .back-link,
+      .stats-grid { display: none !important; }
+      .print-header {
+        display: block !important;
+        text-align: center;
+        padding: 12px 0 8px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #111;
+        font-family: sans-serif;
+        border-bottom: 2px solid #333;
+        margin-bottom: 16px;
+      }
+      body { background: #fff; color: #111; }
+      .t-main { padding: 12px 20px; }
+      .summary-grid { grid-template-columns: repeat(3,1fr); }
+      .s-card, .table-wrap {
+        background: #fff;
+        border: 1px solid #ccc;
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      .data-table th { background: #f0f0f0; color: #333; }
+      .tr-90, .tr-70, .tr-50, .tr-bad { background: transparent; }
+      .pct-pill, .cat-tag { background: transparent; border: 1px solid #bbb; color: #333; }
+      :root { --text: #111; --text-muted: #444; --text-faint: #777; --border: #ccc; }
+    }
+
+    /* ── 반응형 ── */
+    @media (max-width: 900px) {
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .stats-grid .st-panel:last-child { grid-column: span 2; }
+    }
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .stats-grid   { grid-template-columns: 1fr; }
+      .stats-grid .st-panel:last-child { grid-column: span 1; }
+      .t-header { flex-wrap: wrap; }
+      .t-header-right { width: 100%; justify-content: flex-end; }
+      .t-main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <p class="print-header" id="print-header"></p>
+
+  <header class="t-header">
+    <div class="t-header-left">
+      <a href="index.html" class="back-link">← 게임으로 돌아가기</a>
+      <div>
+        <div class="t-title">선생님 대시보드</div>
+        <div class="t-clock" id="clock"></div>
+      </div>
+    </div>
+    <div class="t-header-right">
+      <button class="btn-export btn-csv"   onclick="exportCSV()">⬇ CSV 내보내기</button>
+      <button class="btn-export btn-print" onclick="printPage()">🖨 인쇄 / PDF 저장</button>
+    </div>
+  </header>
+
+  <main class="t-main">
+
+    <!-- 요약 카드 3개 -->
+    <div class="summary-grid">
+      <div class="s-card">
+        <div class="s-label">총 응시 횟수</div>
+        <div class="s-value" id="stat-total">—</div>
+        <div class="s-sub">전체 기록 수</div>
+      </div>
+      <div class="s-card">
+        <div class="s-label">응시 학생 수</div>
+        <div class="s-value" id="stat-students">—</div>
+        <div class="s-sub">닉네임 기준 고유 인원</div>
+      </div>
+      <div class="s-card accent">
+        <div class="s-label">전체 평균 정답률</div>
+        <div class="s-value" id="stat-avg">—</div>
+        <div class="s-sub">모든 응시 기록의 평균</div>
+      </div>
+    </div>
+
+    <!-- 통계 3패널 -->
+    <div class="stats-grid">
+      <div class="st-panel">
+        <div class="st-title">카테고리별 난이도 순위</div>
+        <div class="cat-list" id="cat-list"></div>
+      </div>
+      <div class="st-panel">
+        <div class="st-title">점수 분포</div>
+        <div class="histogram" id="histogram"></div>
+      </div>
+      <div class="st-panel">
+        <div class="st-title">학생 성장 추이</div>
+        <div class="growth-list" id="growth-list"></div>
+      </div>
+    </div>
+
+    <!-- 필터 바 -->
+    <div class="filter-bar">
+      <span class="f-label">필터</span>
+      <select class="f-select" id="f-cat" onchange="applyFilter()">
+        <option value="">전체 카테고리</option>
+        <option value="한국사">🏛️ 한국사</option>
+        <option value="과학">🔬 과학</option>
+        <option value="지리">🌍 지리</option>
+        <option value="일반상식">💡 일반상식</option>
+        <option value="전체도전">⚡ 전체도전</option>
+      </select>
+      <input class="f-input" id="f-nick" type="text"
+             placeholder="닉네임 검색..." oninput="applyFilter()" />
+      <span class="f-count" id="f-count"></span>
+    </div>
+
+    <!-- 성적 테이블 -->
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr id="th-row">
+            <th data-col="rank"     onclick="sortBy(this)">#<span class="sort-ic">↕</span></th>
+            <th data-col="nickname" onclick="sortBy(this)">닉네임<span class="sort-ic">↕</span></th>
+            <th data-col="category" onclick="sortBy(this)">카테고리<span class="sort-ic">↕</span></th>
+            <th data-col="score"    onclick="sortBy(this)">점수<span class="sort-ic">↕</span></th>
+            <th data-col="total"    onclick="sortBy(this)">총문제<span class="sort-ic">↕</span></th>
+            <th data-col="pct"      onclick="sortBy(this)">정답률<span class="sort-ic">↕</span></th>
+            <th data-col="date"     onclick="sortBy(this)">응시일<span class="sort-ic">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <script>
+    const LS_KEY = 'quiz_leaderboard_v1';
+    const ICONS  = { '한국사':'🏛️', '과학':'🔬', '지리':'🌍', '일반상식':'💡', '전체도전':'⚡' };
+
+    let all      = [];
+    let filtered = [];
+    let sort     = { col: 'pct', asc: false };
+
+    /* ── 데이터 로드 ── */
+    function loadData() {
+      all = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      applyFilter();
+      renderStats();
+    }
+
+    /* ── 필터 ── */
+    function applyFilter() {
+      const cat  = document.getElementById('f-cat').value;
+      const nick = document.getElementById('f-nick').value.trim().toLowerCase();
+      filtered = all.filter(r =>
+        (!cat  || r.category === cat) &&
+        (!nick || r.nickname.toLowerCase().includes(nick))
+      );
+      renderTable();
+    }
+
+    /* ── 정렬 ── */
+    function sortBy(th) {
+      const col = th.dataset.col;
+      sort.asc = (sort.col === col) ? !sort.asc : (col === 'nickname' || col === 'date');
+      sort.col = col;
+      document.querySelectorAll('.data-table th').forEach(t => {
+        const ic = t.querySelector('.sort-ic');
+        t.classList.toggle('active', t === th);
+        ic.textContent = t === th ? (sort.asc ? '↑' : '↓') : '↕';
+      });
+      renderTable();
+    }
+
+    function sorted() {
+      const col = sort.col === 'rank' ? 'pct' : sort.col;
+      return [...filtered].sort((a, b) => {
+        const va = typeof a[col] === 'string' ? a[col].toLowerCase() : a[col];
+        const vb = typeof b[col] === 'string' ? b[col].toLowerCase() : b[col];
+        return sort.asc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+      });
+    }
+
+    /* ── 정답률 클래스 ── */
+    function pc(pct) {
+      return pct >= 90 ? '90' : pct >= 70 ? '70' : pct >= 50 ? '50' : 'bad';
+    }
+
+    /* ── 요약 카드 ── */
+    function renderSummary() {
+      const total   = all.length;
+      const unique  = new Set(all.map(r => r.nickname)).size;
+      const avg     = total ? Math.round(all.reduce((s, r) => s + r.pct, 0) / total) : 0;
+      document.getElementById('stat-total').textContent    = total;
+      document.getElementById('stat-students').textContent = unique;
+      document.getElementById('stat-avg').textContent      = avg + '%';
+    }
+
+    /* ── 카테고리 난이도 ── */
+    function renderCatDifficulty() {
+      const map = {};
+      all.forEach(r => {
+        if (!map[r.category]) map[r.category] = { sum: 0, n: 0 };
+        map[r.category].sum += r.pct;
+        map[r.category].n++;
+      });
+      const list = Object.entries(map)
+        .map(([cat, s]) => ({ cat, avg: Math.round(s.sum / s.n) }))
+        .sort((a, b) => a.avg - b.avg);
+
+      const el = document.getElementById('cat-list');
+      if (!list.length) { el.innerHTML = '<p class="st-empty">데이터 없음</p>'; return; }
+
+      el.innerHTML = list.map(item => {
+        const [txt, cls] = item.avg < 60
+          ? ['어려움', 'hard'] : item.avg < 80
+          ? ['보통', 'mid']    : ['쉬움', 'easy'];
+        return `<div class="cat-item">
+          <span class="cat-icon">${ICONS[item.cat] || '📝'}</span>
+          <span class="cat-name">${item.cat}</span>
+          <span class="cat-avg">${item.avg}%</span>
+          <span class="diff-badge diff-${cls}">${txt}</span>
+        </div>`;
+      }).join('');
+    }
+
+    /* ── 히스토그램 ── */
+    function renderHistogram() {
+      const buckets = [
+        { label: '0–49%',   cls: 'h0', n: 0 },
+        { label: '50–69%',  cls: 'h1', n: 0 },
+        { label: '70–89%',  cls: 'h2', n: 0 },
+        { label: '90–100%', cls: 'h3', n: 0 },
+      ];
+      all.forEach(r => {
+        const i = r.pct < 50 ? 0 : r.pct < 70 ? 1 : r.pct < 90 ? 2 : 3;
+        buckets[i].n++;
+      });
+      const max = Math.max(...buckets.map(b => b.n), 1);
+      document.getElementById('histogram').innerHTML = buckets.map(b => {
+        const h = Math.round((b.n / max) * 100);
+        return `<div class="h-col">
+          <span class="h-cnt">${b.n}</span>
+          <div class="h-track"><div class="h-bar ${b.cls}" style="height:${h}%"></div></div>
+          <span class="h-lbl">${b.label}</span>
+        </div>`;
+      }).join('');
+    }
+
+    /* ── 성장 추이 ── */
+    function renderGrowth() {
+      const map = {};
+      all.forEach(r => {
+        const k = r.nickname + '‖' + r.category;
+        (map[k] = map[k] || []).push(r);
+      });
+      const trends = [];
+      Object.entries(map).forEach(([k, recs]) => {
+        if (recs.length < 2) return;
+        recs.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const [f, l] = [recs[0], recs[recs.length - 1]];
+        const [nick, cat] = k.split('‖');
+        trends.push({ nick, cat, fp: f.pct, lp: l.pct, d: l.pct - f.pct });
+      });
+      trends.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+
+      const el = document.getElementById('growth-list');
+      if (!trends.length) { el.innerHTML = '<p class="st-empty">복수 응시 기록 없음</p>'; return; }
+
+      el.innerHTML = trends.slice(0, 7).map(t => {
+        const cls  = t.d > 0 ? 'up' : t.d < 0 ? 'dn' : 'same';
+        const sign = t.d > 0 ? '+' : '';
+        return `<div class="g-item">
+          <span class="g-nick">${t.nick}</span>
+          <span class="g-cat">${ICONS[t.cat] || ''}${t.cat}</span>
+          <span class="g-arrow">${t.fp}%→${t.lp}%</span>
+          <span class="g-delta g-${cls}">${sign}${t.d}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    /* ── 테이블 렌더 ── */
+    function renderTable() {
+      const rows = sorted();
+      document.getElementById('f-count').textContent = `${rows.length}건`;
+
+      if (!rows.length) {
+        document.getElementById('tbody').innerHTML =
+          '<tr class="empty-row"><td colspan="7">표시할 기록이 없습니다.<br>퀴즈를 풀고 리더보드에 등록하면 여기에 표시됩니다.</td></tr>';
+        return;
+      }
+      document.getElementById('tbody').innerHTML = rows.map((r, i) => {
+        const p    = pc(r.pct);
+        const date = (r.date || '').slice(0, 10) || '—';
+        return `<tr class="tr-${p}">
+          <td class="rank-cell">${i + 1}</td>
+          <td class="nick-cell">${r.nickname}</td>
+          <td><span class="cat-tag">${ICONS[r.category] || ''} ${r.category}</span></td>
+          <td>${r.score}</td>
+          <td>${r.total}</td>
+          <td><span class="pct-pill pc-${p}">${r.pct}%</span></td>
+          <td class="date-cell">${date}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    /* ── 통계 전체 렌더 ── */
+    function renderStats() {
+      renderSummary();
+      renderCatDifficulty();
+      renderHistogram();
+      renderGrowth();
+    }
+
+    /* ── CSV 내보내기 ── */
+    function exportCSV() {
+      const rows  = sorted();
+      const BOM   = '﻿';
+      const head  = '닉네임,카테고리,점수,총문제수,정답률(%),응시일\n';
+      const body  = rows.map(r =>
+        `${r.nickname},${r.category},${r.score},${r.total},${r.pct},${(r.date || '').slice(0,10)}`
+      ).join('\n');
+      const blob  = new Blob([BOM + head + body], { type: 'text/csv;charset=utf-8' });
+      const today = new Date().toISOString().slice(0,10).replace(/-/g,'');
+      const a     = document.createElement('a');
+      a.href      = URL.createObjectURL(blob);
+      a.download  = `quiz_results_${today}.csv`;
+      a.click();
+    }
+
+    /* ── 인쇄 ── */
+    function printPage() {
+      const today = new Date().toLocaleDateString('ko-KR');
+      document.getElementById('print-header').textContent =
+        `퀴즈 성적 보고서 — 출력일: ${today}`;
+      window.print();
+    }
+
+    /* ── 시계 ── */
+    function tick() {
+      const now = new Date();
+      document.getElementById('clock').textContent =
+        now.toLocaleDateString('ko-KR') + '  ' +
+        now.toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit' });
+    }
+    setInterval(tick, 1000);
+    tick();
+
+    loadData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상식 퀴즈 게임</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script src="data/quizData.js"></script>
+  <div id="app">
+
+    <!-- 화면 1: 시작 화면 -->
+    <section id="screen-home" class="screen active">
+      <div class="home-hero">
+        <span class="hero-icon">🧠</span>
+        <h1>상식 퀴즈</h1>
+        <p class="hero-sub">나의 상식을 테스트해보자!</p>
+      </div>
+      <p class="section-label">카테고리 선택</p>
+      <div class="category-grid">
+        <button class="category-btn" data-category="한국사">
+          <span class="cat-icon">🏛️</span>
+          <span class="cat-name">한국사</span>
+        </button>
+        <button class="category-btn" data-category="과학">
+          <span class="cat-icon">🔬</span>
+          <span class="cat-name">과학</span>
+        </button>
+        <button class="category-btn" data-category="지리">
+          <span class="cat-icon">🌍</span>
+          <span class="cat-name">지리</span>
+        </button>
+        <button class="category-btn" data-category="일반상식">
+          <span class="cat-icon">💡</span>
+          <span class="cat-name">일반상식</span>
+        </button>
+      </div>
+      <button id="btn-full-challenge" class="btn-full-challenge">
+        ⚡ 전체 도전
+        <span class="challenge-badge">40문제</span>
+      </button>
+      <button id="btn-show-lb" class="btn-leaderboard">
+        🏆 리더보드 보기
+      </button>
+      <div style="text-align:center; margin-top:18px;">
+        <a href="teacher.html"
+           style="font-size:0.75rem; color:var(--text-faint); text-decoration:none;
+                  padding:5px 12px; border:1px solid var(--border); border-radius:20px;
+                  transition:color .15s, border-color .15s;"
+           onmouseover="this.style.color='var(--text-muted)';this.style.borderColor='var(--border-hover)'"
+           onmouseout="this.style.color='var(--text-faint)';this.style.borderColor='var(--border)'">
+          👩‍🏫 선생님 모드
+        </a>
+      </div>
+    </section>
+
+    <!-- 화면 2: 문제 풀이 화면 -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-topbar">
+        <button id="btn-quit" class="icon-btn" aria-label="그만하기">✕</button>
+        <span id="progress-text" class="progress-text">1 / 10</span>
+        <span id="category-badge" class="category-badge"></span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="question-card" id="question-card">
+        <p id="question-num" class="q-num"></p>
+        <p id="question-text" class="q-text"></p>
+      </div>
+      <div id="options-box"></div>
+      <div id="feedback-box" class="feedback-box hidden">
+        <p id="feedback-label" class="feedback-label"></p>
+        <p id="explanation-text" class="explanation-text"></p>
+        <button id="btn-next" class="btn-primary">다음 문제 →</button>
+      </div>
+    </section>
+
+    <!-- 화면 3: 결과 화면 -->
+    <section id="screen-result" class="screen">
+      <div class="result-hero">
+        <h2>퀴즈 완료! 🎉</h2>
+        <p id="result-category-name" class="result-cat"></p>
+      </div>
+      <div class="score-card">
+        <div class="score-main">
+          <div class="score-fraction">
+            <span id="score-num" class="score-num">0</span>
+            <span class="score-sep"> / </span>
+            <span id="score-total" class="score-total"></span>
+          </div>
+          <span id="score-percent" class="score-percent">0%</span>
+        </div>
+        <p id="score-msg" class="score-msg"></p>
+      </div>
+
+      <!-- 카테고리별 성적 (전체 도전 모드만) -->
+      <div id="category-breakdown" class="category-breakdown hidden">
+        <p class="breakdown-title">카테고리별 성적</p>
+        <div id="breakdown-grid" class="breakdown-grid"></div>
+      </div>
+
+      <!-- 닉네임 등록 -->
+      <div class="nickname-section">
+        <p class="nickname-title">🏆 점수 등록</p>
+        <div class="nickname-form">
+          <input id="nickname-input" class="nickname-input" type="text"
+                 placeholder="닉네임 입력 (최대 10자)" maxlength="10" autocomplete="off" />
+          <button id="btn-save-score" class="btn-accent">등록</button>
+        </div>
+        <p id="save-msg" class="save-msg hidden"></p>
+      </div>
+
+      <!-- 문제별 요약 -->
+      <div class="summary-card">
+        <p class="summary-title">문제별 결과</p>
+        <ul id="summary-list" class="summary-list"></ul>
+      </div>
+      <div class="result-actions">
+        <button id="btn-retry" class="btn-primary">다시 풀기</button>
+        <button id="btn-home" class="btn-outline">다른 카테고리</button>
+      </div>
+    </section>
+
+    <!-- 화면 4: 리더보드 -->
+    <section id="screen-leaderboard" class="screen">
+      <div class="page-header">
+        <button id="btn-lb-back" class="icon-btn">←</button>
+        <h2 class="page-title">🏆 리더보드</h2>
+        <button id="btn-lb-clear" class="text-btn">초기화</button>
+      </div>
+      <p class="lb-subtitle">전체 카테고리 통합 상위 10위</p>
+      <ol id="lb-list" class="lb-list"></ol>
+      <p id="lb-empty" class="lb-empty">
+        아직 등록된 기록이 없어요.<br>퀴즈를 풀고 기록을 남겨보세요!
+      </p>
+    </section>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
